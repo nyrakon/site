@@ -1,2 +1,2 @@
-# site EDGE
-Edge version of the public website.
+# site
+For public website.

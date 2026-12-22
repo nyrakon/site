@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Nyrakon – Create Account</title>
+    <meta
+      name="description"
+      content="Create a passwordless Nyrakon ACES account secured by a local browser device key and an offline RSA recovery key."
+    />
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="/aces-crypto.js" defer></script>
+    <script src="/handler.js" defer></script>
+  </head>
+  <body>
+    <main class="container">
+      <div class="auth-wrap">
+        <div class="auth-header">
+          <p class="kicker">ACES v2 Passwordless</p>
+          <h1 class="page-title">Create your account</h1>
+          <p class="lead">
+            No email, no password. Your browser generates a non-extractable device key for daily
+            sign-ins from any IP, plus a one-time RSA key for offline recovery.
+          </p>
+        </div>
+
+        <div id="register-notice" class="notice" hidden role="alert"></div>
+
+        <div id="register-card" class="panel" style="margin-top: 16px;">
+          <form id="register-form" class="form-stack" novalidate>
+            <div class="field">
+              <label for="device-label">This device name</label>
+              <input
+                type="text"
+                id="device-label"
+                class="input"
+                maxlength="64"
+                placeholder="e.g. Laptop Chrome"
+              />
+              <span class="field-hint">
+                Stored with your public key so you can recognize and revoke this browser later.
+              </span>
+            </div>
+
+            <label class="checkbox-row">
+              <input type="checkbox" id="allow-other-ips" checked />
+              <span>
+                <strong>Allow sign-ins across dynamic IP addresses</strong><br />
+                <span class="field-hint">
+                  Recommended. Your device key signs every protected request, so IP changes stay
+                  seamless without weakening security.
+                </span>
+              </span>
+            </label>
+
+            <details class="disclosure">
+              <summary>Optional legacy security questions</summary>
+              <div class="disclosure-body">
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px;">
+                  <span class="field-hint">
+                    Only needed if you plan to use the legacy Account ID fallback form.
+                  </span>
+                  <button type="button" id="add-sq-btn" class="btn btn-secondary btn-sm">
+                    Add question
+                  </button>
+                </div>
+                <div id="sq-list" class="form-stack" style="gap: 10px;"></div>
+              </div>
+            </details>
+
+            <div class="btn-row" style="margin-top: 4px;">
+              <button type="submit" id="register-submit" class="btn btn-primary">
+                Create passwordless account
+              </button>
+            </div>
+          </form>
+
+          <div class="form-footer">
+            <span>Already have an account?</span>
+            <a href="/login.html" class="text-link">Sign in or pair this device</a>
+          </div>
+        </div>
+
+        <div id="result-card" class="panel" style="margin-top: 16px;" hidden>
+          <div class="form-stack">
+            <div class="notice notice-warning">
+              This browser is now enrolled for one-click sign-in. Save your Account ID and offline
+              recovery private key now—the recovery key is shown only once and is never stored on
+              the server or in your browser.
+            </div>
+
+            <div class="field">
+              <label for="created-id">Account ID</label>
+              <div class="secret-block" id="created-id"></div>
+              <div class="btn-row">
+                <button type="button" id="copy-id-btn" class="btn btn-secondary btn-sm">
+                  Copy Account ID
+                </button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="created-key">Offline recovery private key (PEM)</label>
+              <div class="secret-block" id="created-key"></div>
+              <div class="btn-row">
+                <button type="button" id="copy-key-btn" class="btn btn-secondary btn-sm">
+                  Copy key
+                </button>
+                <button type="button" id="download-key-btn" class="btn btn-secondary btn-sm">
+                  Download .pem
+                </button>
+              </div>
+            </div>
+
+            <label class="checkbox-row">
+              <input type="checkbox" id="confirm-saved" />
+              <span>I have saved my Account ID and recovery key safely.</span>
+            </label>
+
+            <div class="btn-row">
+              <button type="button" id="continue-btn" class="btn btn-primary" disabled>
+                Continue to account
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <script>
+      window.addEventListener('DOMContentLoaded', () => {
+        const { el, apiFetch, showNotice, hideNotice, copyText, downloadTextFile, refreshHeader } =
+          window.Nyrakon;
+        const cryptoApi = window.NyrakonCrypto;
+
+        const notice = document.getElementById('register-notice');
+        const form = document.getElementById('register-form');
+        const registerCard = document.getElementById('register-card');
+        const resultCard = document.getElementById('result-card');
+        const deviceLabelInput = document.getElementById('device-label');
+        const sqList = document.getElementById('sq-list');
+        const addSqBtn = document.getElementById('add-sq-btn');
+        const submitBtn = document.getElementById('register-submit');
+        const confirmSaved = document.getElementById('confirm-saved');
+        const continueBtn = document.getElementById('continue-btn');
+
+        let latestAccountId = '';
+        let latestRecoveryKey = '';
+
+        if (cryptoApi) {
+          deviceLabelInput.value = cryptoApi.detectDeviceLabel();
+        }
+
+        function addQuestionRow() {
+          if (sqList.children.length >= 10) return;
+          const qInput = el('input', {
+            type: 'text',
+            className: 'input',
+            placeholder: 'Question (e.g. First server name?)',
+            'data-sq': 'question',
+            maxlength: '200',
+          });
+          const aInput = el('input', {
+            type: 'password',
+            className: 'input',
+            placeholder: 'Answer',
+            'data-sq': 'answer',
+            maxlength: '200',
+            autocomplete: 'new-password',
+          });
+          const removeBtn = el('button', {
+            type: 'button',
+            className: 'btn btn-ghost btn-sm',
+            textContent: 'Remove',
+          });
+          const row = el('div', { className: 'sq-row' }, [qInput, aInput, removeBtn]);
+          removeBtn.addEventListener('click', () => row.remove());
+          sqList.appendChild(row);
+        }
+
+        addSqBtn.addEventListener('click', addQuestionRow);
+
+        form.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          hideNotice(notice);
+
+          const securityQuestions = {};
+          for (const row of sqList.children) {
+            const q = row.querySelector('[data-sq="question"]').value.trim();
+            const a = row.querySelector('[data-sq="answer"]').value.trim();
+            if ((q && !a) || (!q && a)) {
+              showNotice(
+                notice,
+                'Complete both the question and answer for each security question row, or remove empty rows.',
+                'error'
+              );
+              return;
+            }
+            if (q && a) {
+              securityQuestions[q] = a;
+            }
+          }
+
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'Generating device key...';
+
+          try {
+            const deviceLabel =
+              deviceLabelInput.value.trim().slice(0, 64) ||
+              (cryptoApi ? cryptoApi.detectDeviceLabel() : 'Browser device');
+
+            let generated = null;
+            if (cryptoApi && cryptoApi.isWebCryptoAvailable()) {
+              generated = await cryptoApi.generateDeviceKeyPair();
+            }
+
+            const payload = {
+              preferences: {
+                allow_other_ips: document.getElementById('allow-other-ips').checked,
+              },
+            };
+            if (generated) {
+              payload.device_public_key = generated.publicKeySpkiB64;
+              payload.device_label = deviceLabel;
+            }
+            if (Object.keys(securityQuestions).length > 0) {
+              payload.security_questions = securityQuestions;
+            }
+
+            submitBtn.textContent = 'Creating account...';
+            const res = await apiFetch('/register_secure', {
+              method: 'POST',
+              body: JSON.stringify(payload),
+            });
+
+            if (!res.ok || !res.data) {
+              const msg = res.data?.error || 'Could not create account. Please try again.';
+              showNotice(notice, msg, 'error');
+              return;
+            }
+
+            latestAccountId = res.data.id;
+            latestRecoveryKey = res.data.recovery_secret;
+
+            if (generated && res.data.device_id) {
+              await cryptoApi.saveDeviceRecord(generated.keyPair, {
+                device_id: res.data.device_id,
+                account_id: latestAccountId,
+                label: deviceLabel,
+              });
+            }
+
+            document.getElementById('created-id').textContent = latestAccountId;
+            document.getElementById('created-key').textContent = latestRecoveryKey;
+            registerCard.hidden = true;
+            resultCard.hidden = false;
+            showNotice(
+              notice,
+              generated && res.data.device_id
+                ? 'Account created and this browser key is enrolled. You can also add a Passkey inside Account settings.'
+                : 'Account created successfully.',
+              'success'
+            );
+            await refreshHeader();
+          } catch {
+            showNotice(notice, 'Could not create account. Please try again.', 'error');
+          } finally {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Create passwordless account';
+          }
+        });
+
+        document.getElementById('copy-id-btn').addEventListener('click', (e) => {
+          copyText(latestAccountId, e.currentTarget, 'Copy Account ID');
+        });
+        document.getElementById('copy-key-btn').addEventListener('click', (e) => {
+          copyText(latestRecoveryKey, e.currentTarget, 'Copy key');
+        });
+        document.getElementById('download-key-btn').addEventListener('click', () => {
+          downloadTextFile(`nyrakon-recovery-${latestAccountId.slice(0, 8)}.pem`, latestRecoveryKey);
+        });
+
+        confirmSaved.addEventListener('change', () => {
+          continueBtn.disabled = !confirmSaved.checked;
+        });
+        continueBtn.addEventListener('click', () => {
+          window.location.href = '/account.html';
+        });
+      });
+    </script>
+  </body>
+</html>

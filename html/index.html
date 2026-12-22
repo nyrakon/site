@@ -1,63 +1,207 @@
-<html>
-    <head>
-        <title>Nyrakon – Private Infrastructure & Cloud Systems</title>
-        <script src="handler.js"></script>
-    </head>
-    <body>
-        <div class="content" style="text-align: center;">
-            <h1>Private Infrastructure. No Corporate Overhead.</h1>
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Nyrakon – Private Infrastructure &amp; Cloud Systems</title>
+    <meta
+      name="description"
+      content="Nyrakon provides secure, high-performance virtual servers and cloud systems built for privacy, speed, and scalability starting at $1/month."
+    />
+    <meta property="og:title" content="Nyrakon – Private Infrastructure &amp; Cloud Systems" />
+    <meta
+      property="og:description"
+      content="Affordable virtual private servers starting at $1/month for developers, indie projects, and game communities."
+    />
+    <meta property="og:type" content="website" />
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="/hero-traces.js" defer></script>
+    <script src="/handler.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <section class="hero">
+        <canvas id="hero-trace-canvas" class="hero-trace-canvas" aria-hidden="true"></canvas>
+        <div class="container">
+          <div class="hero-grid">
+            <div class="hero-copy">
+              <p class="kicker">Independent VPS Hosting</p>
+              <h1 class="display-title">Private infrastructure. No corporate overhead.</h1>
+              <p class="lead">
+                Nyrakon builds affordable virtual servers for developers, indie projects, startups, and
+                game communities. No enterprise pricing, no bloated panels—just straightforward
+                compute starting at $1 a month.
+              </p>
+              <div class="hero-actions">
+                <a href="/plans.html" class="btn btn-primary">View Nano Plan</a>
+                <a href="/register.html" class="text-link">Create an account</a>
+              </div>
+              <div class="meta-line">
+                <span>Starting at $1/mo</span>
+                <span class="meta-sep" aria-hidden="true">·</span>
+                <span>34 Nano slots available</span>
+                <span class="meta-sep" aria-hidden="true">·</span>
+                <span>Discord onboarding</span>
+              </div>
+            </div>
 
-            <p>
-            <b style="color: var(--primary-color);">Nyrakon</b> provides affordable, 
-            high-performance virtual servers built for developers, 
-            indie projects, startups, and communities.
-            </p>
-
-            <p>
-            No enterprise pricing. No bloated features.
-            Just simple, powerful infrastructure at $1/month.
-            </p>
-            <br/><br/>
-            From hosting scale-able game servers like:
-            <ul style="text-align: left;">
-                <li>Minecraft</li>
-                <li>Terraria</li>
-                <li>Project Zomboid</li>
-                <li>Garry's Mod</li>
-                <li>Valheim (possibly)</li>
-                <li>etc.</li>
-            </ul>
-            To hosting:
-            <ul style="text-align: left;">
-                <li>Your website</li>
-                <li>Your database</li>
-                <li>Your API/RESTful server</li>
-                <li>Your CDN(content delivery network)</li>
-                <li>Your Status Page</li>
-            </ul>
-            <br/>
-            <b style="color: var(--primary-color);">Consider Nano</b>, for just 1$ a month.<br/>
-            <br/><br/>
-            <h1>What you shouldn't expect.</h1>
-            <ul style="text-align: left;">
-                <li>enterprise networking (1 GB/s egress/ingress)</li>
-                <li>full bare metal performance (or a dedicated server)</li>
-                <li>enterprise redundancy (power redundancy, network redundancy, etc)</li>
-                <li>best enterprise hardware</li>
-                <li>guaranteed backups</li>
-                <li>99.99% SLA uptime</li>
-            </ul>
-            <h1>But what makes us different from competitors?</h1>
-            <ul style="text-align: left;">
-                <li>2 MB/s egress & ingress for lowest plan Nano.</li>
-                <li>Extremely low price (1$ for Nano) with very generous specs. See <a href="/plans.html">Plans</a> for details on specs.</li>
-                <li>Flexible plan(s).</li>
-                <li>About 95% uptime.</li>
-                <li>More than 1 vcore for our lowest plan.</li>
-                <li>Ability to have port-forwarded services, all on same VPS.</li>
-            </ul>
-            <h1>Okay, I'm interested. How do I get a VPS?</h1>
-            Join the <a href="https://discord.gg/cGJXc52Syz">Discord Server</a> for additional information, support, and onboarding.
+            <div class="media-frame">
+              <img
+                src="/assets/hero_server_rack.jpg"
+                alt="Matte-black private server rack hardware with braided cables and warm amber lighting"
+                referrerpolicy="no-referrer"
+              />
+            </div>
+          </div>
         </div>
-    </body>
+      </section>
+
+      <section aria-label="Nano plan highlights">
+        <div class="container">
+          <div class="specs-strip">
+            <div class="spec-cell">
+              <span class="spec-value">$1 / mo</span>
+              <span class="spec-label">Nano entry price</span>
+            </div>
+            <div class="spec-cell">
+              <span class="spec-value">1–2</span>
+              <span class="spec-label">vCores allocated</span>
+            </div>
+            <div class="spec-cell">
+              <span class="spec-value">1–4 GB</span>
+              <span class="spec-label">Memory range</span>
+            </div>
+            <div class="spec-cell">
+              <span class="spec-value">2 MB/s</span>
+              <span class="spec-label">Egress and ingress</span>
+            </div>
+            <div class="spec-cell">
+              <span class="spec-value">~95%</span>
+              <span class="spec-label">Expected uptime</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="container">
+          <div class="split-grid">
+            <div>
+              <p class="kicker">Workloads</p>
+              <h2 class="section-title" style="margin-bottom: 20px;">Built for practical everyday hosting.</h2>
+              <div class="media-frame ratio-4-3">
+                <img
+                  src="/assets/indie_hardware_detail.jpg"
+                  alt="Precision black anodized aluminum server heatsink fins on dark slate"
+                  referrerpolicy="no-referrer"
+                />
+              </div>
+            </div>
+
+            <div class="editorial-list">
+              <div class="editorial-row">
+                <h3>01. Scalable Game Servers</h3>
+                <p>
+                  Spin up private multiplayer servers for friends or small communities with
+                  port-forwarded services running on the same virtual machine.
+                </p>
+                <div class="workload-items">
+                  <span>Minecraft</span>
+                  <span>Terraria</span>
+                  <span>Project Zomboid</span>
+                  <span>Garry's Mod</span>
+                  <span>Valheim (possibly)</span>
+                </div>
+              </div>
+
+              <div class="editorial-row">
+                <h3>02. Web, APIs &amp; Self-Hosted Apps</h3>
+                <p>
+                  Run production side projects, lightweight backend APIs, personal databases, and
+                  monitoring pages without paying hyper-scaler markups.
+                </p>
+                <div class="workload-items">
+                  <span>Websites</span>
+                  <span>Databases</span>
+                  <span>REST APIs</span>
+                  <span>CDNs</span>
+                  <span>Status Pages</span>
+                </div>
+              </div>
+
+              <div class="editorial-row">
+                <h3>03. Flexible Specs on One Box</h3>
+                <p>
+                  Nano scales between 1–2 vCores, 1–4 GB RAM, and 1–100 GB storage, letting you run
+                  multiple port-forwarded services together at a flat indie price.
+                </p>
+                <div style="margin-top: 16px;">
+                  <a href="/plans.html" class="text-link">Inspect full specifications</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="container">
+          <div style="max-width: 60ch;">
+            <p class="kicker">Transparency</p>
+            <h2 class="section-title">No enterprise marketing. Just clear expectations.</h2>
+          </div>
+
+          <div class="compare-grid">
+            <div class="compare-col">
+              <h3>What you shouldn't expect</h3>
+              <ul class="clean-list">
+                <li>Enterprise networking (1 GB/s egress/ingress)</li>
+                <li>Full bare-metal or dedicated server performance</li>
+                <li>Redundant enterprise power and network fabrics</li>
+                <li>Flagship enterprise-grade hardware</li>
+                <li>Guaranteed automated backups</li>
+                <li>99.99% SLA uptime commitments</li>
+              </ul>
+            </div>
+
+            <div class="compare-col accent-top">
+              <h3>What sets Nyrakon apart</h3>
+              <ul class="clean-list">
+                <li><strong>2 MB/s</strong> egress and ingress on the lowest Nano tier</li>
+                <li><strong>$1/month</strong> entry pricing with generous resources</li>
+                <li><strong>Flexible plans</strong> tailored to small projects</li>
+                <li><strong>~95% uptime</strong> suitable for indie workloads</li>
+                <li><strong>More than 1 vCore</strong> available on Nano</li>
+                <li><strong>Multiple port-forwarded services</strong> on one VPS</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section-tight">
+        <div class="container">
+          <div class="cta-band">
+            <div class="cta-band-copy">
+              <h2 class="section-title">Ready to get a VPS?</h2>
+              <p>
+                Join the Nyrakon Discord server for onboarding, support, and current Nano
+                availability. You can also register an ACES account directly online.
+              </p>
+            </div>
+            <div class="cta-band-actions">
+              <a
+                href="https://discord.gg/cGJXc52Syz"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn btn-primary"
+                >Join Discord Server</a
+              >
+              <a href="/register.html" class="btn btn-secondary">Register Account</a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </body>
 </html>

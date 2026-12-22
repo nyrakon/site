@@ -1,30 +1,221 @@
-<html>
-    <head>
-        <title>Nyrakon – TOS</title>
-        <script src="handler.js"></script>
-    </head>
-    <body>
-        <div class="content" style="overflow-y: auto;">
-            <table>
-                <tr>
-                    <th>PLAN</th>
-                    <th>PRICE</th>
-                    <th>AMOUNT AVAILABLE</th>
-                    <th>VCORES</th>
-                    <th>RAM</th>
-                    <th>STORAGE</th>
-                    <th>EGRESS/INGRESS</th>
-                </tr>
-                <tr>
-                    <td>Nano</td>
-                    <td>1$ mo</td>
-                    <td>34x</td>
-                    <td>1-2</td>
-                    <td>1-4gb</td>
-                    <td>1-100gb</td>
-                    <td>2 MB/s</td>
-                </tr>
-            </table>
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Nyrakon – Plans &amp; Specifications</title>
+    <meta
+      name="description"
+      content="Compare Nyrakon virtual private server plans and specifications. Nano starts at $1/month with 1–2 vCores, 1–4 GB RAM, and 1–100 GB storage."
+    />
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="/handler.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <section class="page-hero">
+        <div class="container">
+          <div class="page-hero-inner">
+            <p class="kicker">Plans &amp; Pricing</p>
+            <h1 class="page-title">Simple specs. Straightforward pricing.</h1>
+            <p class="lead">
+              Every virtual server is provisioned directly through Discord onboarding. Below are the
+              exact specifications and current availability for our Nano tier.
+            </p>
+          </div>
         </div>
-    </body>
+      </section>
+
+      <section class="section" style="border-top: 0;">
+        <div class="container">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Plan</th>
+                  <th>Price</th>
+                  <th>Available</th>
+                  <th>vCores</th>
+                  <th>RAM</th>
+                  <th>Storage</th>
+                  <th>Egress / Ingress</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Nano</strong></td>
+                  <td class="num">$1 / mo</td>
+                  <td class="num">34x</td>
+                  <td class="num">1–2</td>
+                  <td class="num">1–4 GB</td>
+                  <td class="num">1–100 GB</td>
+                  <td class="num">2 MB/s</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="meta-line" style="margin-top: 16px;">
+            <span>Multiple port-forwarded services supported</span>
+            <span class="meta-sep" aria-hidden="true">·</span>
+            <span>~95% target uptime</span>
+            <span class="meta-sep" aria-hidden="true">·</span>
+            <span>No guaranteed backups</span>
+            <span class="meta-sep" aria-hidden="true">·</span>
+            <a href="/tos.html">Read Terms of Service</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="container">
+          <div class="section-block-head" style="margin-bottom: 8px;">
+            <div>
+              <p class="kicker">Workload Fit</p>
+              <h2 class="section-title">What runs well on Nano</h2>
+            </div>
+
+            <div class="segmented" role="tablist" aria-label="Filter workloads">
+              <button type="button" class="active" data-filter="all" role="tab" aria-selected="true">
+                All
+              </button>
+              <button type="button" data-filter="games" role="tab" aria-selected="false">
+                Game Servers
+              </button>
+              <button type="button" data-filter="web" role="tab" aria-selected="false">
+                Web &amp; API
+              </button>
+            </div>
+          </div>
+
+          <div id="workload-grid" class="workload-grid"></div>
+        </div>
+      </section>
+
+      <section class="section section-tight">
+        <div class="container">
+          <div class="cta-band">
+            <div class="cta-band-copy">
+              <h2 class="section-title">Claim a Nano slot</h2>
+              <p>
+                Join the Discord server to confirm your configuration and get onboarded. Plan
+                details may flex slightly based on available host capacity.
+              </p>
+            </div>
+            <div class="cta-band-actions">
+              <a
+                href="https://discord.gg/cGJXc52Syz"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn btn-primary"
+                >Join Discord Server</a
+              >
+              <a href="/register.html" class="btn btn-secondary">Register Account</a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      (function () {
+        const workloads = [
+          {
+            name: 'Minecraft',
+            category: 'games',
+            note: 'Best suited for small vanilla or lightly modded servers within 1–4 GB RAM.',
+            fit: 'Good fit',
+          },
+          {
+            name: 'Terraria',
+            category: 'games',
+            note: 'Low memory and CPU footprint makes it comfortable on Nano.',
+            fit: 'Strong fit',
+          },
+          {
+            name: 'Project Zomboid',
+            category: 'games',
+            note: 'Works for small private groups depending on mod count and allocated RAM.',
+            fit: 'Good fit',
+          },
+          {
+            name: "Garry's Mod",
+            category: 'games',
+            note: 'Suitable for private sandboxes or light addon packs with modest player counts.',
+            fit: 'Good fit',
+          },
+          {
+            name: 'Valheim',
+            category: 'games',
+            note: 'Possible for small worlds; expect tighter headroom under heavy exploration.',
+            fit: 'Possibly',
+          },
+          {
+            name: 'Websites & Static Hosting',
+            category: 'web',
+            note: 'Clean fit for indie sites, documentation, and personal portfolios.',
+            fit: 'Strong fit',
+          },
+          {
+            name: 'Databases & REST APIs',
+            category: 'web',
+            note: 'Run lightweight databases and backend APIs alongside your frontend.',
+            fit: 'Strong fit',
+          },
+          {
+            name: 'CDNs & Status Pages',
+            category: 'web',
+            note: 'Host status dashboards or light asset caching within the 2 MB/s link cap.',
+            fit: 'Good fit',
+          },
+        ];
+
+        const grid = document.getElementById('workload-grid');
+        const buttons = document.querySelectorAll('[data-filter]');
+
+        function render(filter) {
+          grid.textContent = '';
+          const items =
+            filter === 'all' ? workloads : workloads.filter((w) => w.category === filter);
+          for (const item of items) {
+            const row = document.createElement('div');
+            row.className = 'workload-row';
+
+            const head = document.createElement('div');
+            head.className = 'workload-row-head';
+
+            const title = document.createElement('h4');
+            title.textContent = item.name;
+
+            const fit = document.createElement('span');
+            fit.className = 'meta-line mono';
+            fit.style.color = item.fit === 'Strong fit' ? 'var(--amber)' : 'var(--text-muted)';
+            fit.textContent = item.fit;
+
+            const note = document.createElement('p');
+            note.textContent = item.note;
+            note.style.fontSize = '0.9rem';
+
+            head.append(title, fit);
+            row.append(head, note);
+            grid.appendChild(row);
+          }
+        }
+
+        buttons.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            buttons.forEach((b) => {
+              b.classList.remove('active');
+              b.setAttribute('aria-selected', 'false');
+            });
+            btn.classList.add('active');
+            btn.setAttribute('aria-selected', 'true');
+            render(btn.dataset.filter);
+          });
+        });
+
+        render('all');
+      })();
+    </script>
+  </body>
 </html>

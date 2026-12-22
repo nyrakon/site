@@ -1,56 +1,681 @@
-<html>
-    <head>
-        <title>Nyrakon – Login</title>
-        <script src="handler.js"></script>
-    </head>
-    <body>
-        <div class="content" style="overflow-y: auto; text-align: center; display: flex; flex-direction: column;">
-            <h1>Login</h1>
-            <p id="errormsg" style="color: red;" hidden>error</p>
-            <p>Account ID</p>
-            <input id="account-id"/>
-            <div style="margin-top: 1%; display: flex; flex-direction: row; justify-content: space-evenly; width: 20%; height: 1%;">
-                <p style="margin: 0;">Security questions</p>
-                <button style="z-index: 9999999;" id="addsecurityquestion">+</button>
-            </div>
-            <ul id="securityquestions" style="width: 10%; margin-right: 5%;">
-                <li id="securityquestionexample" style="display: flex; flex-direction: row; justify-content: space-evenly; margin-bottom: 4%;">
-                    <p>Q:</p><input id="question"><p style="margin-left: 5%;">A:</p><input id="answer">
-                </li>
-            </ul>
-            <button id="submit" style="margin-top: 1%;">submit</button>
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Nyrakon – Sign In</title>
+    <meta
+      name="description"
+      content="Sign in passwordlessly to Nyrakon ACES with your browser device key, Passkey, one-time pairing code, or offline RSA recovery key."
+    />
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="/aces-crypto.js" defer></script>
+    <script src="/handler.js" defer></script>
+  </head>
+  <body>
+    <main class="container">
+      <div class="auth-wrap">
+        <div class="auth-header">
+          <p class="kicker">ACES v2 Authentication</p>
+          <h1 class="page-title">Sign in</h1>
+          <p class="lead">
+            Sign in with this browser’s enrolled device key or a Passkey, pair a new browser with a
+            one-time code, or recover access offline.
+          </p>
         </div>
-        <script>
-            waitforscripts(()=>{
-                exsq=$("#securityquestionexample")
-                //exsq.hide()
-                exsq.remove()
 
-                $("#addsecurityquestion").on("click",async ()=>{
-                    //alert("clicked")
-                    newsq=exsq.clone()
-                    $("#securityquestions").append(newsq)
-                    newsq.removeAttr("hidden")
-                })
-                $("#submit").on("click",async ()=>{
-                    let accID=$("#account-id").val();
-                    let sq={}
-                    for (let thissq of $("#securityquestions")[0].childNodes) {
-                        thissq=$(thissq)
-                        sq[thissq.find("#question").val()]=thissq.find("#answer").val()
-                    }
-                    try {
-                        const response = await axios.post("https://nyrakon.soon.it/login_secure",{
-                            "account_id": accID,
-                            "security_questions": sq
-                        },{withCredentials: true,validateStatus: () => true });
-                        document.location.href = "/";
-                    } catch(e) {
-                        console.log(e)
-                        $("#errormsg").removeAttr("hidden").text("ERROR: possibly wrong account ID or unanswered security questions?")
-                    }
-                })
-            })
-        </script>
-    </body>
+        <div class="segmented" role="tablist" aria-label="Authentication mode" style="margin-bottom: 20px;">
+          <button type="button" id="tab-login" class="active" role="tab" aria-selected="true">
+            Sign In
+          </button>
+          <button type="button" id="tab-pair" role="tab" aria-selected="false">
+            Pair Device
+          </button>
+          <button type="button" id="tab-recover" role="tab" aria-selected="false">
+            Recover
+          </button>
+        </div>
+
+        <div id="auth-notice" class="notice" hidden role="alert"></div>
+
+        <!-- Sign In Panel -->
+        <div id="login-panel" class="panel" style="margin-top: 16px;">
+          <div class="form-stack">
+            <div id="device-key-box" class="device-status-row" hidden>
+              <div class="device-status-copy">
+                <span class="device-status-title" id="device-key-label">Enrolled browser</span>
+                <span class="field-hint mono" id="device-key-id"></span>
+              </div>
+              <div class="btn-row" style="gap: 8px;">
+                <button type="button" id="device-forget-btn" class="btn btn-ghost btn-sm">
+                  Forget
+                </button>
+                <button type="button" id="device-signin-btn" class="btn btn-primary btn-sm">
+                  Sign in with this device
+                </button>
+              </div>
+            </div>
+
+            <div id="no-device-hint" class="notice" hidden>
+              No device key is enrolled in this browser yet. Sign in with a Passkey, switch to
+              <strong>Pair Device</strong> to approve it from another browser, or create a new
+              account.
+            </div>
+
+            <div class="btn-row">
+              <button type="button" id="passkey-signin-btn" class="btn btn-secondary">
+                Sign in with Passkey
+              </button>
+            </div>
+
+            <details class="disclosure">
+              <summary>Legacy sign in (Account ID &amp; security questions)</summary>
+              <div class="disclosure-body">
+                <form id="login-form" class="form-stack" novalidate>
+                  <div class="field">
+                    <label for="login-account-id">Account ID</label>
+                    <input
+                      type="text"
+                      id="login-account-id"
+                      class="input mono"
+                      placeholder="Paste your account ID"
+                      autocomplete="username"
+                      required
+                    />
+                  </div>
+
+                  <div class="field">
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px;">
+                      <label>Security questions</label>
+                      <button type="button" id="add-sq-btn" class="btn btn-secondary btn-sm">
+                        Add question
+                      </button>
+                    </div>
+                    <span class="field-hint">
+                      Leave empty if your account does not have security questions configured.
+                    </span>
+                    <div id="sq-list" class="form-stack" style="gap: 10px; margin-top: 4px;"></div>
+                  </div>
+
+                  <div class="btn-row">
+                    <button type="submit" id="login-submit" class="btn btn-secondary btn-sm">
+                      Sign in with Account ID
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </details>
+          </div>
+
+          <div class="form-footer">
+            <span>New to Nyrakon?</span>
+            <a href="/register.html" class="text-link">Create a passwordless account</a>
+          </div>
+        </div>
+
+        <!-- Pair New Device Panel -->
+        <div id="pair-panel" class="panel" style="margin-top: 16px;" hidden>
+          <div id="pair-setup" class="form-stack">
+            <p class="field-hint">
+              Generate a one-time pairing code here, then enter it under
+              <strong>Account &amp; Sessions</strong> on a device that is already signed in.
+            </p>
+            <div class="field">
+              <label for="pair-label">Name for this browser</label>
+              <input
+                type="text"
+                id="pair-label"
+                class="input"
+                maxlength="64"
+                placeholder="e.g. Phone Safari"
+              />
+            </div>
+            <div class="btn-row">
+              <button type="button" id="pair-start-btn" class="btn btn-primary">
+                Generate pairing code
+              </button>
+            </div>
+          </div>
+
+          <div id="pair-waiting" class="form-stack" hidden>
+            <div class="pairing-code-box">
+              <span class="field-hint">Enter this code on an already signed-in device</span>
+              <span class="pairing-code" id="pair-code-display"></span>
+              <span class="field-hint" id="pair-status-text">Waiting for approval (expires in 5 minutes)...</span>
+            </div>
+            <div class="btn-row">
+              <button type="button" id="pair-cancel-btn" class="btn btn-secondary btn-sm">
+                Cancel
+              </button>
+            </div>
+          </div>
+
+          <div class="form-footer">
+            <span>Already enrolled here?</span>
+            <button type="button" id="pair-to-login" class="btn btn-ghost btn-sm">
+              Back to sign in
+            </button>
+          </div>
+        </div>
+
+        <!-- Recovery Panel -->
+        <div id="recover-panel" class="panel" style="margin-top: 16px;" hidden>
+          <form id="recover-form" class="form-stack" novalidate>
+            <div class="field">
+              <label for="recover-account-id">Account ID</label>
+              <input
+                type="text"
+                id="recover-account-id"
+                class="input mono"
+                placeholder="Paste your account ID"
+                required
+              />
+            </div>
+
+            <div class="field">
+              <label for="recover-file">Recovery private key (.pem)</label>
+              <input type="file" id="recover-file" accept=".pem,.key,.txt" class="input" />
+              <span class="field-hint">
+                Signs the recovery challenge locally in your browser from any IP address. Your key
+                is never sent to the server.
+              </span>
+            </div>
+
+            <div class="field">
+              <label for="recover-pem">Or paste PEM private key</label>
+              <textarea
+                id="recover-pem"
+                class="textarea"
+                placeholder="-----BEGIN PRIVATE KEY-----&#10;...&#10;-----END PRIVATE KEY-----"
+              ></textarea>
+            </div>
+
+            <label class="checkbox-row">
+              <input type="checkbox" id="recover-enroll-device" checked />
+              <span>
+                <strong>Enroll this browser as a new device key</strong><br />
+                <span class="field-hint">
+                  Lets you sign in right after saving your rotated recovery key.
+                </span>
+              </span>
+            </label>
+
+            <div class="btn-row">
+              <button type="submit" id="recover-submit" class="btn btn-primary">
+                Verify &amp; rotate recovery key
+              </button>
+            </div>
+          </form>
+
+          <div id="recover-result" class="form-stack" style="margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line);" hidden>
+            <div class="notice notice-warning">
+              Recovery succeeded and all previous sessions were cleared. Save this new recovery
+              key—your old key is no longer valid.
+            </div>
+            <div class="field">
+              <label for="new-recovery-key">New recovery private key (PEM)</label>
+              <div id="new-recovery-key" class="secret-block"></div>
+              <div class="btn-row">
+                <button type="button" id="copy-new-key" class="btn btn-secondary btn-sm">
+                  Copy key
+                </button>
+                <button type="button" id="download-new-key" class="btn btn-secondary btn-sm">
+                  Download .pem
+                </button>
+                <button type="button" id="recover-signin-btn" class="btn btn-primary btn-sm" hidden>
+                  Sign in with this device
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-footer">
+            <span>Have an enrolled key or Passkey?</span>
+            <button type="button" id="back-to-login" class="btn btn-ghost btn-sm">
+              Back to sign in
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <script>
+      window.addEventListener('DOMContentLoaded', () => {
+        const { el, apiFetch, showNotice, hideNotice, copyText, downloadTextFile } = window.Nyrakon;
+        const cryptoApi = window.NyrakonCrypto;
+
+        const tabLogin = document.getElementById('tab-login');
+        const tabPair = document.getElementById('tab-pair');
+        const tabRecover = document.getElementById('tab-recover');
+        const loginPanel = document.getElementById('login-panel');
+        const pairPanel = document.getElementById('pair-panel');
+        const recoverPanel = document.getElementById('recover-panel');
+        const notice = document.getElementById('auth-notice');
+        const sqList = document.getElementById('sq-list');
+
+        const deviceKeyBox = document.getElementById('device-key-box');
+        const noDeviceHint = document.getElementById('no-device-hint');
+        const deviceSigninBtn = document.getElementById('device-signin-btn');
+        const passkeySigninBtn = document.getElementById('passkey-signin-btn');
+
+        const pairLabelInput = document.getElementById('pair-label');
+        const pairSetup = document.getElementById('pair-setup');
+        const pairWaiting = document.getElementById('pair-waiting');
+        const pairCodeDisplay = document.getElementById('pair-code-display');
+        const pairStatusText = document.getElementById('pair-status-text');
+
+        let pollTimer = null;
+        let pendingPairKeyPair = null;
+        let pendingPairLabel = '';
+        let storedDevice = null;
+
+        if (cryptoApi) {
+          pairLabelInput.value = cryptoApi.detectDeviceLabel();
+        }
+
+        function stopPolling() {
+          if (pollTimer) {
+            clearInterval(pollTimer);
+            pollTimer = null;
+          }
+        }
+
+        function setMode(mode) {
+          hideNotice(notice);
+          stopPolling();
+          const tabs = [
+            { id: 'login', btn: tabLogin, panel: loginPanel },
+            { id: 'pair', btn: tabPair, panel: pairPanel },
+            { id: 'recover', btn: tabRecover, panel: recoverPanel },
+          ];
+          for (const t of tabs) {
+            const active = t.id === mode;
+            t.btn.classList.toggle('active', active);
+            t.btn.setAttribute('aria-selected', String(active));
+            t.panel.hidden = !active;
+          }
+          if (mode === 'pair') {
+            pairSetup.hidden = false;
+            pairWaiting.hidden = true;
+          }
+        }
+
+        tabLogin.addEventListener('click', () => setMode('login'));
+        tabPair.addEventListener('click', () => setMode('pair'));
+        tabRecover.addEventListener('click', () => setMode('recover'));
+        document.getElementById('pair-to-login').addEventListener('click', () => setMode('login'));
+        document.getElementById('back-to-login').addEventListener('click', () => setMode('login'));
+
+        async function loadLocalDeviceStatus() {
+          if (!cryptoApi || !cryptoApi.isWebCryptoAvailable()) {
+            deviceKeyBox.hidden = true;
+            noDeviceHint.hidden = false;
+            return;
+          }
+          storedDevice = await cryptoApi.getDeviceRecord();
+          if (storedDevice) {
+            document.getElementById('device-key-label').textContent =
+              storedDevice.label || 'Enrolled browser';
+            document.getElementById('device-key-id').textContent =
+              `Key ${storedDevice.device_id.slice(0, 12)}…`;
+            deviceKeyBox.hidden = false;
+            noDeviceHint.hidden = true;
+          } else {
+            deviceKeyBox.hidden = true;
+            noDeviceHint.hidden = false;
+          }
+        }
+
+        async function signInWithDeviceKey(btn) {
+          hideNotice(notice);
+          const rec = await cryptoApi?.getDeviceRecord();
+          if (!rec) {
+            showNotice(notice, 'No enrolled device key found in this browser.', 'error');
+            return;
+          }
+          const origLabel = btn.textContent;
+          btn.disabled = true;
+          btn.textContent = 'Verifying device...';
+          try {
+            const chRes = await apiFetch('/device/challenge', {
+              method: 'POST',
+              body: JSON.stringify({ device_id: rec.device_id }),
+            });
+            if (!chRes.ok || !chRes.data?.challenge_id || !chRes.data?.challenge) {
+              showNotice(notice, chRes.data?.error || 'Could not start device sign-in.', 'error');
+              return;
+            }
+            const sig = await cryptoApi.signDeviceChallenge(chRes.data.challenge, rec.device_id);
+            const vRes = await apiFetch('/device/verify', {
+              method: 'POST',
+              body: JSON.stringify({
+                challenge_id: chRes.data.challenge_id,
+                device_id: rec.device_id,
+                signature: sig,
+              }),
+            });
+            if (!vRes.ok) {
+              const msg =
+                vRes.status === 401
+                  ? 'Authentication failed. This device key is no longer recognized or was revoked—forget it, pair this browser again, or create a new account.'
+                  : vRes.data?.error || 'Could not complete device key sign-in.';
+              showNotice(notice, msg, 'error');
+              return;
+            }
+            window.location.href = '/account.html';
+          } catch {
+            showNotice(notice, 'Could not complete device key sign-in. Please try again.', 'error');
+          } finally {
+            btn.disabled = false;
+            btn.textContent = origLabel;
+          }
+        }
+
+        deviceSigninBtn.addEventListener('click', () => signInWithDeviceKey(deviceSigninBtn));
+        document.getElementById('device-forget-btn').addEventListener('click', async () => {
+          hideNotice(notice);
+          await cryptoApi?.clearDeviceRecord();
+          storedDevice = null;
+          await loadLocalDeviceStatus();
+          showNotice(
+            notice,
+            'Cleared the saved device key from this browser. You can now pair it again or create a new account.',
+            'info'
+          );
+        });
+
+        passkeySigninBtn.addEventListener('click', async () => {
+          hideNotice(notice);
+          if (!cryptoApi || !cryptoApi.isWebAuthnAvailable()) {
+            showNotice(
+              notice,
+              'Passkeys are unavailable in this browser context. Use your device key or Pair Device instead.',
+              'error'
+            );
+            return;
+          }
+          passkeySigninBtn.disabled = true;
+          passkeySigninBtn.textContent = 'Waiting for Passkey...';
+          try {
+            const optRes = await apiFetch('/passkey/login/options', {
+              method: 'POST',
+              body: JSON.stringify({}),
+            });
+            if (!optRes.ok || !optRes.data?.challenge_id || !optRes.data?.options) {
+              showNotice(notice, optRes.data?.error || 'Could not start Passkey sign-in.', 'error');
+              return;
+            }
+            const assertion = await cryptoApi.getPasskeyAssertion(optRes.data.options);
+            const verifyRes = await apiFetch('/passkey/login/verify', {
+              method: 'POST',
+              body: JSON.stringify({
+                challenge_id: optRes.data.challenge_id,
+                credential: assertion,
+              }),
+            });
+            if (!verifyRes.ok) {
+              showNotice(
+                notice,
+                verifyRes.data?.error || 'Passkey sign-in failed. Please try again.',
+                'error'
+              );
+              return;
+            }
+            window.location.href = '/account.html';
+          } catch (err) {
+            const msg =
+              err && err.name === 'NotAllowedError'
+                ? 'Passkey prompt was cancelled or blocked in this window.'
+                : 'Passkey sign-in could not be completed. Try your device key or Pair Device.';
+            showNotice(notice, msg, 'error');
+          } finally {
+            passkeySigninBtn.disabled = false;
+            passkeySigninBtn.textContent = 'Sign in with Passkey';
+          }
+        });
+
+        // Pair new device flow
+        document.getElementById('pair-start-btn').addEventListener('click', async () => {
+          hideNotice(notice);
+          stopPolling();
+          if (!cryptoApi || !cryptoApi.isWebCryptoAvailable()) {
+            showNotice(notice, 'WebCrypto device keys are unavailable in this browser.', 'error');
+            return;
+          }
+          const btn = document.getElementById('pair-start-btn');
+          btn.disabled = true;
+          btn.textContent = 'Generating code...';
+          try {
+            pendingPairLabel = pairLabelInput.value.trim().slice(0, 64) || cryptoApi.detectDeviceLabel();
+            const generated = await cryptoApi.generateDeviceKeyPair();
+            pendingPairKeyPair = generated.keyPair;
+
+            const res = await apiFetch('/pair/start', {
+              method: 'POST',
+              body: JSON.stringify({
+                device_public_key: generated.publicKeySpkiB64,
+                device_label: pendingPairLabel,
+              }),
+            });
+            if (!res.ok || !res.data?.pair_id || !res.data?.code) {
+              showNotice(notice, res.data?.error || 'Could not start pairing.', 'error');
+              return;
+            }
+
+            pairCodeDisplay.textContent = res.data.code;
+            pairStatusText.textContent = 'Waiting for approval (expires in 5 minutes)...';
+            pairSetup.hidden = true;
+            pairWaiting.hidden = false;
+
+            const pairId = res.data.pair_id;
+            pollTimer = setInterval(async () => {
+              try {
+                const st = await apiFetch(`/pair/status/${encodeURIComponent(pairId)}`, {
+                  method: 'GET',
+                });
+                if (!st.ok || !st.data) return;
+                if (st.data.status === 'expired') {
+                  stopPolling();
+                  pairStatusText.textContent = 'Pairing code expired. Cancel and generate a new code.';
+                  showNotice(notice, 'Pairing code expired before it was approved.', 'warning');
+                  return;
+                }
+                if (st.data.status === 'approved' && st.data.device_id) {
+                  stopPolling();
+                  await cryptoApi.saveDeviceRecord(pendingPairKeyPair, {
+                    device_id: st.data.device_id,
+                    account_id: st.data.account_id,
+                    label: pendingPairLabel,
+                  });
+                  window.location.href = '/account.html';
+                }
+              } catch {
+                // Retry on transient error
+              }
+            }, 2000);
+          } catch {
+            showNotice(notice, 'Could not generate pairing code. Please try again.', 'error');
+          } finally {
+            btn.disabled = false;
+            btn.textContent = 'Generate pairing code';
+          }
+        });
+
+        document.getElementById('pair-cancel-btn').addEventListener('click', () => {
+          stopPolling();
+          pendingPairKeyPair = null;
+          pairSetup.hidden = false;
+          pairWaiting.hidden = true;
+        });
+
+        // Legacy Account ID + Security Questions fallback
+        function addQuestionRow() {
+          if (sqList.children.length >= 10) return;
+          const qInput = el('input', {
+            type: 'text',
+            className: 'input',
+            placeholder: 'Question',
+            'data-sq': 'question',
+          });
+          const aInput = el('input', {
+            type: 'password',
+            className: 'input',
+            placeholder: 'Answer',
+            'data-sq': 'answer',
+            autocomplete: 'current-password',
+          });
+          const removeBtn = el('button', {
+            type: 'button',
+            className: 'btn btn-ghost btn-sm',
+            textContent: 'Remove',
+          });
+          const row = el('div', { className: 'sq-row' }, [qInput, aInput, removeBtn]);
+          removeBtn.addEventListener('click', () => row.remove());
+          sqList.appendChild(row);
+        }
+
+        document.getElementById('add-sq-btn').addEventListener('click', addQuestionRow);
+        addQuestionRow();
+
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          hideNotice(notice);
+
+          const accountId = document.getElementById('login-account-id').value.trim();
+          if (!accountId) {
+            showNotice(notice, 'Enter your Account ID to sign in.', 'error');
+            return;
+          }
+
+          const sq = {};
+          for (const row of sqList.children) {
+            const q = row.querySelector('[data-sq="question"]').value.trim();
+            const a = row.querySelector('[data-sq="answer"]').value.trim();
+            if (q && a) sq[q] = a;
+          }
+
+          const submitBtn = document.getElementById('login-submit');
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'Signing in...';
+
+          try {
+            const payload = { account_id: accountId };
+            if (Object.keys(sq).length > 0) {
+              payload.security_questions = sq;
+            }
+            const res = await apiFetch('/login_secure', {
+              method: 'POST',
+              body: JSON.stringify(payload),
+            });
+
+            if (!res.ok) {
+              showNotice(notice, res.data?.error || 'Authentication failed.', 'error');
+              return;
+            }
+
+            window.location.href = '/account.html';
+          } catch {
+            showNotice(notice, 'Network error while signing in. Please try again.', 'error');
+          } finally {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Sign in with Account ID';
+          }
+        });
+
+        // Recovery key file loader
+        document.getElementById('recover-file').addEventListener('change', async (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const text = await file.text();
+          document.getElementById('recover-pem').value = text.trim();
+        });
+
+        let rotatedKey = '';
+        let rotatedId = '';
+
+        document.getElementById('recover-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          hideNotice(notice);
+          document.getElementById('recover-result').hidden = true;
+          const recoverSigninBtn = document.getElementById('recover-signin-btn');
+          recoverSigninBtn.hidden = true;
+
+          const id = document.getElementById('recover-account-id').value.trim();
+          const pem = document.getElementById('recover-pem').value.trim();
+          const enrollBrowser = document.getElementById('recover-enroll-device').checked;
+          if (!id || !pem) {
+            showNotice(notice, 'Provide both your Account ID and PKCS#8 PEM private key.', 'error');
+            return;
+          }
+
+          const submitBtn = document.getElementById('recover-submit');
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'Signing & verifying...';
+
+          try {
+            const signatureB64 = await cryptoApi.signRecoveryChallenge(pem, id);
+            const payload = { id, signature: signatureB64 };
+
+            let newKeyGen = null;
+            const newLabel = cryptoApi.detectDeviceLabel();
+            if (enrollBrowser && cryptoApi.isWebCryptoAvailable()) {
+              newKeyGen = await cryptoApi.generateDeviceKeyPair();
+              payload.new_device_public_key = newKeyGen.publicKeySpkiB64;
+              payload.new_device_label = newLabel;
+            }
+
+            const res = await apiFetch('/recover_secure', {
+              method: 'POST',
+              body: JSON.stringify(payload),
+            });
+
+            if (!res.ok || !res.data?.recovery_secret) {
+              showNotice(notice, res.data?.error || 'Recovery failed.', 'error');
+              return;
+            }
+
+            rotatedId = res.data.id;
+            rotatedKey = res.data.recovery_secret;
+
+            if (newKeyGen && res.data.device_id) {
+              await cryptoApi.saveDeviceRecord(newKeyGen.keyPair, {
+                device_id: res.data.device_id,
+                account_id: rotatedId,
+                label: newLabel,
+              });
+              recoverSigninBtn.hidden = false;
+              await loadLocalDeviceStatus();
+            }
+
+            document.getElementById('new-recovery-key').textContent = rotatedKey;
+            document.getElementById('recover-result').hidden = false;
+            document.getElementById('recover-pem').value = '';
+            document.getElementById('recover-file').value = '';
+            showNotice(notice, 'Recovery verified. Save your new recovery key below.', 'success');
+          } catch {
+            showNotice(
+              notice,
+              'Could not import or sign with that key. Ensure it is a valid PKCS#8 RSA private key PEM.',
+              'error'
+            );
+          } finally {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Verify & rotate recovery key';
+          }
+        });
+
+        document.getElementById('recover-signin-btn').addEventListener('click', (e) => {
+          signInWithDeviceKey(e.currentTarget);
+        });
+        document.getElementById('copy-new-key').addEventListener('click', (e) => {
+          copyText(rotatedKey, e.currentTarget, 'Copy key');
+        });
+        document.getElementById('download-new-key').addEventListener('click', () => {
+          downloadTextFile(`nyrakon-recovery-${rotatedId.slice(0, 8)}.pem`, rotatedKey);
+        });
+
+        loadLocalDeviceStatus();
+      });
+    </script>
+  </body>
 </html>
